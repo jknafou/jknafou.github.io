@@ -10,7 +10,6 @@
   "slug": "ntcir19-r2c2-epfl",
   "short": "epfl-r2c2",
   "default": "short",
-  "site_dir": "$HOME/jknafou.github.io",
   "site_url": "https://jknafou.github.io",
   "parts": [
     {
