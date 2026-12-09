@@ -574,6 +574,14 @@
   /* the versions, from the page itself until deck.json is in (tools/build.py writes <meta name="deck-versions">), so
      X opens its menu from the first moment */
   var EARLY = (function () { try { return JSON.parse(document.querySelector('meta[name="deck-versions"]').content); } catch (e) { return {}; } })();
+  /* THE DEFAULT VERSION AT THE DECK'S ADDRESS (the author, 9 December 2026: the deck itself at
+     jknafou.github.io/ntcir19-r2c2-bitem/, no redirect page in front of it): the full deck opened at its bare folder
+     address, with no ?version, goes at once to deck.json "default" (the 10-minute version). X back to the full deck
+     asks ?version=full; the tools open index.html by name and are never sent on. */
+  (function () {
+    if (EARLY.variant || !EARLY["default"] || !/\/$/.test(location.pathname) || new URLSearchParams(location.search).get("version")) return;
+    location.replace(EARLY["default"] + "/" + location.search + location.hash);
+  })();
   function versionList() { return CFG.versions || EARLY.versions || (CFG.has_short || CFG.short_build ? ["short"] : []); }
   function thisVersion() { return CFG.variant || EARLY.variant || (CFG.short_build ? "short" : null); }
   function toVersion(name) {
@@ -581,6 +589,7 @@
     if (name === here || (name === "full" && !here) || (name !== "full" && V.indexOf(name) < 0)) return false;
     var to = (here ? "../" : "") + (name === "full" ? "" : name + "/");
     var u = new URL(to, location.href); var q = new URLSearchParams(location.search); q.delete("short"); q.delete("version");
+    if (name === "full" && EARLY["default"]) q.set("version", "full");   /* past the default's jump (above) */
     u.search = q.toString() ? "?" + q.toString() : ""; u.hash = location.hash;
     location.replace(u.href);
     return true;

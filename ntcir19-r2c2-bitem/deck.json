@@ -9,7 +9,9 @@
   "audience": "About 50 researchers and entrepreneurs, with companies such as ITU and IBM",
   "slug": "ntcir19-r2c2-epfl",
   "short": "ntcir19-r2c2-bitem",
-  "short_aliases": [
+  "site_path": "ntcir19-r2c2-bitem",
+  "retired_paths": [
+    "talks/ntcir19-r2c2-epfl",
     "epfl-r2c2"
   ],
   "default": "core",
