@@ -278,6 +278,8 @@ a.talk:hover .th img { transform: scale(1.035); }
 a.talk .tt { background: linear-gradient(var(--hl), var(--hl)) no-repeat 0 82% / 0% 38%; transition: background-size .45s var(--ease); display: inline; }
 a.talk:hover .tt, a.talk:focus-visible .tt { background-size: 100% 38%; }
 a.talk .te { margin-top: 4px; }
+.talk .te + .te { margin-top: 2px; }
+.talk .flag { height: .8em; width: auto; vertical-align: -.02em; margin-right: .4em; border-radius: 1.5px; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 64px; }
 .cols h2 { font-size: 24px; margin: 34px 0 18px; } .cols h2:first-child { margin-top: 0; } .cols h2 .pen { width: 48px; margin-top: 9px; }
 .entry { display: grid; grid-template-columns: 104px 1fr; gap: 0 12px; padding: 5px 0; font-size: 15.5px; line-height: 1.4; }
