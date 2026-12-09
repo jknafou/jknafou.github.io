@@ -14,6 +14,7 @@
  * versioned URL, which no HTTP cache holds an older answer for.
  */
 var ROOT = new URL(self.registration.scope).pathname;
+var VERSIONS = ["short", "core"];   /* the deck's versions (short, core...), written in by tools/build.py: each is its own deck under ROOT */
 var SCHEMA = 2, SHELL = "deck-shell-3:" + ROOT,   /* shell 3: the caches of shell 2 may hold the short deck's page under the full one's path, dropped on activate */
     MEDIA = "deck-media-" + SCHEMA + ":" + ROOT;
 function ours(name) { return /^deck-(shell|media)(-\d+)?:/.test(name) && name.slice(name.indexOf(":") + 1) === ROOT; }
@@ -49,6 +50,44 @@ async function shellFirst(req, url) {
     throw e;
   }
 }
+/* THE SHELL FROM THE CACHE WHEN IT IS THIS BUILD'S (the author, 9 December 2026: X "takes a long time as it is not
+   preloaded"). A page opening (a navigation: index.html, or live.html in its iframe) asks the network for ONE file, the
+   build's offline-manifest.json (no-store, 4 s at most), and keeps it as MAN; every shell file the cache holds with the
+   hash MAN gives it is then answered from the cache, so a version switch (X) over a slow link costs that one request.
+   A file MAN does not list, or a copy with another hash, goes network first as before; offline, the stored manifest
+   stands in. Never stale: the hashes are the build's own, read from the network at each opening. */
+var MAN = null, MAN_AT = 0;
+function manIndex(j) { var h = {}; j.files.forEach(function (f) { h[f[0]] = f[2]; }); return { v: j.version, h: h }; }
+async function manifestFor(nav) {
+  var at = self.registration.scope + "offline-manifest.json";
+  if (nav && Date.now() - MAN_AT > 3000) {
+    try {
+      var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 4000);
+      var r = await fetch(at, { cache: "no-store", signal: ctl.signal }); clearTimeout(t);
+      if (r.ok) {
+        var j = await r.json(); MAN = manIndex(j); MAN_AT = Date.now();
+        (await caches.open(MEDIA)).put(at, new Response(JSON.stringify(j), { headers: { "Content-Type": "application/json", "X-Hash": j.version } }));
+        return MAN;
+      }
+    } catch (e) {}
+  }
+  if (!MAN) { try { var c = await (await caches.open(MEDIA)).match(at); if (c) MAN = manIndex(await c.json()); } catch (e) {} }
+  return MAN;
+}
+async function manifestFirst(req, url) {
+  var rel = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (rel === "" || /\/$/.test(rel)) rel += "index.html";
+  /* the manifest itself, and media/media.json, whose "v" names each video's bytes, always from the network: a publish
+     that kept an older manifest (tools/test_stale.mjs, case c) still plays the new videos */
+  if (rel !== "offline-manifest.json" && rel !== "media/media.json") {
+    var M = await manifestFor(req.mode === "navigate"), want = M && M.h[rel];
+    if (want) {
+      var hit = await (await caches.open(MEDIA)).match(self.registration.scope + rel);
+      if (hit && hit.headers.get("X-Hash") === want) return hit;
+    }
+  }
+  return shellFirst(req, url);
+}
 async function mediaFirst(req, url) {
   var c = await caches.open(MEDIA), hit = await c.match(keyOf(url)), v = url.searchParams.get("v");
   if (hit && v && hit.headers.get("X-Hash") !== v) {          /* a copy of another version: never answered while online */
@@ -70,11 +109,11 @@ async function mediaFirst(req, url) {
 self.addEventListener("fetch", function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
-  /* the short version (short/) is ANOTHER DECK with its own worker: the full deck's worker, whose scope contains it,
-     never answers or caches its files (the author, 11 November 2026: "It shouldn't be possible to be in the short
-     without showing short") */
-  if (url.href.startsWith(self.registration.scope + "short/")) return;
+  /* a version (short/, core/: VERSIONS, written in by tools/build.py build_shell from slides/<name>/) is ANOTHER DECK
+     with its own worker: the full deck's worker, whose scope contains it, never answers or caches its files (the
+     author, 11 November 2026: "It shouldn't be possible to be in the short without showing short") */
+  for (var i = 0; i < VERSIONS.length; i++) if (url.href.startsWith(self.registration.scope + VERSIONS[i] + "/")) return;
   if (url.searchParams.has("fill")) return;            /* the download control's own fetch: always the network */
-  if (req.mode === "navigate" || isShell(url)) return e.respondWith(shellFirst(req, url));
+  if (req.mode === "navigate" || isShell(url)) return e.respondWith(manifestFirst(req, url));
   e.respondWith(mediaFirst(req, url));
 });

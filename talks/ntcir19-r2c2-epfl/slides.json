@@ -2,12 +2,12 @@
  "slides": [
   {
    "id": "01-title",
-   "title": "Knowing when an AI answer is wrong",
+   "title": "BITEM at the NTCIR-19 R2C2 Task",
    "part": 0,
    "continues": false,
-   "notes": "Introduce yourself; the talk is about telling, from what the pipeline did, when its answer is wrong.",
-   "hash": "e839b73425ad60f3",
-   "vhash": "d579df584621e271",
+   "notes": "Introduce the paper and its authors; you are presenting on behalf of the six. One pipeline, two subtasks, and a confidence the model is never asked for.",
+   "hash": "d6b212403d4a5503",
+   "vhash": "979387e74d75679d",
    "zones": false
   },
   {

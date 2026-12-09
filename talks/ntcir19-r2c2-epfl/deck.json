@@ -8,8 +8,16 @@
   "minutes": 20,
   "audience": "About 50 researchers and entrepreneurs, with companies such as ITU and IBM",
   "slug": "ntcir19-r2c2-epfl",
-  "short": "epfl-r2c2",
-  "default": "short",
+  "short": "ntcir19-r2c2-bitem",
+  "short_aliases": [
+    "epfl-r2c2"
+  ],
+  "default": "core",
+  "version_labels": {
+    "full": "Full version",
+    "short": "20 minutes",
+    "core": "10 minutes (NTCIR-19)"
+  },
   "site_url": "https://jknafou.github.io",
   "parts": [
     {
@@ -89,5 +97,10 @@
     "hold": 2.5,
     "slow": 0.5
   },
+  "versions": [
+    "short",
+    "core"
+  ],
+  "live_v": "f4779c19502a",
   "has_short": true
 }

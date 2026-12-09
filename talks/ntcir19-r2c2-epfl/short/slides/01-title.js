@@ -4,7 +4,10 @@
    groups that should starts simultaneously too"). A layer waits for the layer before it in its group; the members of
    a layer start at the same instant. The tree (also in the .py's header):
      slide: ONE LAYER, all started together at t = 0 (as the author validated, 5 November 2026)
-     ├─ header     layers: the title keyed → the rule drawn by pen → "Dr. Julien Knafou" keyed
+     ├─ header     layers: the paper's title keyed (three lines) → the rule drawn by pen → the six authors keyed → the
+     │             speaker's underline drawn → the affiliation keyed (the paper's title page since 9 December 2026)
+     ├─ slides QR  layers: the QR card pops → "The slides" and the address keyed → the H hint (its keycap popped
+     │             between its words) (added 9 December 2026)
      ├─ marks      layers: HES-SO, its letters appear one after another (H e s · s o, 9 a second), no plate behind
      │             them → SIB, its mark pops beside them (read left to right)
      ├─ corner     layers: the portrait pops → its ring drawn from the top → the three marks pop in turn → "jknafou"
@@ -51,8 +54,11 @@ Deck.slide("01-title", function (A, q) {
   var bars = A.stagger(calls, function (c) { return A.grow(c, { dir: "up", dur: 0.22 }); }, 0.2);
 
   var tree = { name: "slide", layers: [[
-    { name: "header", layers: [A.type([q("title-1"), q("title-2")], { quick: true }), A.draw(q("rule"), { dur: 0.4 }),
-                               A.type(q("author"), { quick: true })] },
+    { name: "header", layers: [A.type([q("title-1"), q("title-2"), q("title-3")], { quick: true }), A.draw(q("rule"), { dur: 0.4 }),
+                               A.type([0, 1, 2, 3, 4, 5].map(function (i) { return q("author-" + i); }), { quick: true }),
+                               A.draw(q("presenter-ul"), { dur: 0.35 }), A.type(q("affil"), { quick: true })] },
+    { name: "slides QR", layers: [A.pop(q("qr"), { dur: 0.5 }), A.type([q("qr-t1"), q("qr-t2")], { quick: true }),
+                                  A.type(q("hint-1"), { quick: true }), A.pop(q("hkey"), { dur: 0.35 }), A.type(q("hint-2"), { quick: true })] },
     { name: "marks", layers: [{ name: "HES-SO", track: A.stagger(letters, function (l) { return A.reveal(l, { dur: 0.04 }); }, 1 / 9) },
                               { name: "SIB", track: A.pop(q("sib"), { dur: 0.5 }) }] },
     { name: "corner", layers: [A.pop(q("corner-portrait"), { dur: 0.6 }), A.draw(q("corner-ring"), { dur: 0.7 }),

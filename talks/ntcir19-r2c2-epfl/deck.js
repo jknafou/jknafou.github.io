@@ -67,7 +67,7 @@
  *     the default on every opening: ← → are the linear order (as PageDown / PageUp below), 1, 2, 2.1 ... 3, 3.1 ...;
  *     ↑ or ↓ leaves it for NAVIGATION, the same press doing its move there (↓ N.1, ↑ N; a bump still switches); P
  *     returns to presentation in place. ?nav=1 opens in navigation. The corner shows the mode, faint, above the
- *     position: "nav", or "pres" ("short" over "pres" on the short build; header: X). The levels below are NAVIGATION mode's.
+ *     position: "nav", or "pres" (a version's name over "pres" on its build; header: X). The levels below are NAVIGATION mode's.
  *   SLIDE LEVEL (an overview): ← → go to the previous / next slide's overview (forward its entry, backward its rest,
  *     after the fade to paper); ↓ enters the steps at k.1, playing its enter (nothing on a slide without steps).
  *   STEP LEVEL (k.s): → plays k.s+1, and past the last step goes to the next slide's overview; ← lands at k.s-1's
@@ -89,13 +89,18 @@
  *   G                  the slide grid      L the progress line on / off      Z or `   back to before the last jump
  *   B or .             blank screen (any key or a click returns)      C the bar on / off
  *   F or F5 full screen      S timer (minutes; S again restarts)    O offline panel    H help
- *   X                  the short version on / off: ANOTHER DECK at the same position (the author, 10 November 2026; PLAN.md
- *                      "Short version, re-planned"): tools/build.py --short builds it into build/short/, every slide of
- *                      the deck but those with a variant in slides/short/, replaced by it, numbered 1-12 as here. Its
- *                      deck.json says "short_build" (X: location.replace("../")), the full one's "has_short" (X:
- *                      location.replace("short/")), the hash and the other query parameters (?live=1 ...) kept. The
- *                      corner shows the mode always: "pres", "short" over "pres" on the short build, "nav" on either.
- *                      ?short=1 on the full deck opens the short one (the same replace).
+ *   X                  the deck's VERSIONS, in turn: OTHER DECKS at the same position (the short version: the author, 10
+ *                      November 2026, PLAN.md "Short version, re-planned"; the core version, the 10-minute talk:
+ *                      PLAN-10-minutes.md). tools/build.py --variant NAME builds each into build/NAME/ from slides/NAME/
+ *                      (its ORDER.txt and its own slides; the short version is every slide, six of them replaced).
+ *                      Every build's deck.json says "versions" (short first); a version's says "variant": its name. X
+ *                      goes round full -> short -> core -> full (location.replace("short/", "../core/", "../")), the
+ *                      hash and the other query parameters (?live=1 ...) kept. The corner shows the mode always: "pres",
+ *                      the version's name over "pres" on a version, "nav" on any. ?short=1 opens the short one,
+ *                      ?version=NAME (or "full") that one (the same replace).
+ *                      A second after the deck is ready the other versions' pages are preloaded into their own
+ *                      caches, then their media (warmVersions; the bar shows "X …", then "X ✓"), so X lands from
+ *                      the cache, asking the network only for the version's manifest.
  *   A held key (auto-repeat) is one press: its repeats are ignored. Ctrl/Alt/Cmd combinations are the browser's.
  *
  * THE PROGRESS LINE (the author, 8 November 2026: "the progress bar should evolve with the slide animation, e.g. 5.4,
@@ -209,7 +214,13 @@
   var loopName = function (k, s) { return s ? "stl-" + k + "-" + s : "loop-" + k; };
   var cueName = function (k, s) { return s ? "st-" + k + "-" + s : "in-" + k; };
   var has = function (name) { return !LIVE && !!(MED && MED.files && MED.files[name]); };
-  var media = function (k) { return has("rest-" + k); };        /* a validated slide: its stills and videos exist */
+  /* a validated slide: its stills and videos exist AND were recorded from the slide as it is now (their key starts with
+     the slide's hash, slides.json); a slide changed since its recording is played live, never from the old video (the
+     author, 9 December 2026: the title page changed and the full deck still showed the old one) */
+  var media = function (k) {
+    var f = MED && MED.files && MED.files["rest-" + k], sl = SL[k - 1];
+    return !!f && !(f.key && sl && sl.hash && f.key.split(":")[0] !== sl.hash);
+  };
   /* the rests preloaded, each an <img> DECODED ahead (← lands on one within 0.7 s: the 2x still is not decoded on the
      press, and the one faded in becomes the rest itself, so it is not decoded a second time; takeImg) */
   var imgs = {}, imgEl = {};
@@ -556,15 +567,66 @@
   /* the line of positions (slide, step) */
   function nextPos(k, s) { return s < nst(k) ? [k, s + 1] : k < N ? [k + 1, 0] : null; }
   function prevPos(k, s) { return s > 0 ? [k, s - 1] : k > 1 ? [k - 1, nst(k - 1)] : null; }
-  /* THE SHORT VERSION (header: X): another deck, build/short/ beside this one's files; X goes to the other at the
-     same position, keeping the hash and every query parameter but "short" */
-  function otherDeck() {
-    var to = CFG.short_build ? "../" : CFG.has_short ? "short/" : null;
-    if (!to) return false;
-    var u = new URL(to, location.href); var q = new URLSearchParams(location.search); q.delete("short");
+  /* THE VERSIONS (header: X): other decks, build/<name>/ beside this one's files (deck.json "versions", in order;
+     "variant" names the one shown). X goes to the next one in the ring full -> short -> core -> full, at the same
+     position, keeping the hash and every query parameter but "short" and "version"; toVersion(name) goes to one
+     ("full" is the full deck). An older deck.json has "has_short" / "short_build" only: then the ring is full, short. */
+  /* the versions, from the page itself until deck.json is in (tools/build.py writes <meta name="deck-versions">), so
+     X opens its menu from the first moment */
+  var EARLY = (function () { try { return JSON.parse(document.querySelector('meta[name="deck-versions"]').content); } catch (e) { return {}; } })();
+  function versionList() { return CFG.versions || EARLY.versions || (CFG.has_short || CFG.short_build ? ["short"] : []); }
+  function thisVersion() { return CFG.variant || EARLY.variant || (CFG.short_build ? "short" : null); }
+  function toVersion(name) {
+    var V = versionList(), here = thisVersion();
+    if (name === here || (name === "full" && !here) || (name !== "full" && V.indexOf(name) < 0)) return false;
+    var to = (here ? "../" : "") + (name === "full" ? "" : name + "/");
+    var u = new URL(to, location.href); var q = new URLSearchParams(location.search); q.delete("short"); q.delete("version");
     u.search = q.toString() ? "?" + q.toString() : ""; u.hash = location.hash;
     location.replace(u.href);
     return true;
+  }
+  /* THE VERSION SWITCHER (the author, 9 December 2026: "if I press fast X twice it won't work", then "We could have a
+     kind of a toggle in the middle of the screen kind of cmd+shift in mac! It would validate the selection after xs
+     without touching X"). X opens a card in the middle of the stage with the versions in X's ring order, the next one
+     marked; X or → moves on, Shift+X or ← back; ONLY Enter goes (the author, 9 December 2026: "X open the menu and
+     that it stays, no matter what and only an enter key would validate the selection"); Esc closes it without going;
+     every other key does nothing while it is open. Enter on this version only closes it. The corner's label follows
+     the mark (shownVersion). The names are deck.json "version_labels" (else the versions' own). */
+  var XQ = null, xsw = null;
+  function shownVersion() { return XQ ? (XQ.ring[XQ.i] === "full" ? null : XQ.ring[XQ.i]) : thisVersion(); }
+  function xLabel(v) { var L = CFG.version_labels || EARLY.version_labels || {}; return L[v] || (v === "full" ? "full" : v); }
+  function xDraw() {
+    if (!xsw) { xsw = document.createElement("div"); xsw.id = "xsw"; xsw.setAttribute("role", "listbox"); document.body.appendChild(xsw); }
+    var here = thisVersion() || "full";
+    xsw.innerHTML = XQ.ring.map(function (v, j) {
+      return '<div class="xv' + (j === XQ.i ? " on" : "") + '">' + xLabel(v) + (v === here ? ' <span class="here">(now)</span>' : "") + "</div>";
+    }).join("") + '<div class="xh">X / → next · ← back · Enter opens it · Esc closes</div>';
+    xsw.classList.add("on");
+  }
+  function xClose() { if (XQ) clearTimeout(XQ.t); XQ = null; if (xsw) xsw.classList.remove("on"); if (N) update(); }
+  function xGo() {
+    var name = XQ.ring[XQ.i], here = thisVersion() || "full";
+    xClose();
+    if (name !== here) toVersion(name);
+  }
+  function xMove(d) {
+    var V = versionList();
+    if (!V.length) return false;
+    if (!XQ) { var ring = ["full"].concat(V); XQ = { ring: ring, i: ring.indexOf(thisVersion() || "full"), t: 0 }; }
+    XQ.i = (XQ.i + d + XQ.ring.length) % XQ.ring.length;
+    xDraw(); if (N) update();
+    return true;
+  }
+  function otherDeck() { return xMove(1); }
+  /* the switcher's keys, while it is open: true when the key was its own */
+  function xKey(e) {
+    var k = e.key || "", low = k.toLowerCase();
+    if (low === "x") { e.preventDefault(); xMove(e.shiftKey ? -1 : 1); return true; }
+    if (k === "ArrowRight" || k === "ArrowDown" || k === "Tab") { e.preventDefault(); xMove(1); return true; }
+    if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); xMove(-1); return true; }
+    if (k === "Enter") { e.preventDefault(); xGo(); return true; }
+    if (k === "Escape") { e.preventDefault(); xClose(); return true; }
+    e.preventDefault(); return true;               /* any other key: nothing, the switcher stays (only Enter goes) */
   }
   /* how.play: a zone clicked: step s's attention move is played from what is shown, whichever way it lies (even
      the step shown now, acted once more) */
@@ -650,7 +712,7 @@
     crumb.textContent = (g ? (NAV.dir < 0 ? "← " : "→ ") : (CFG.title ? CFG.title + " · " : "")) + d[0];
     pos.textContent = n ? "slide " + d[1] + " · step " + curS + "/" + n : d[1];
     strip.classList.toggle("going", g);
-    if (numEl) { numEl.firstChild.textContent = NAVMODE ? "nav" : CFG.short_build ? "short\npres" : "pres";   /* the mode always shown (the author, 10 November 2026) */ numEl.lastChild.textContent = posName(cur, curS); fitNum(); }
+    if (numEl) { numEl.firstChild.textContent = modeLabel();   /* the mode always shown (the author, 10 November 2026); a version's name over it */ numEl.lastChild.textContent = posName(cur, curS); fitNum(); }
     var h = "#/" + posName(cur, curS);
     if (h !== lastHash) { lastHash = h; try { history.replaceState(null, "", h + ""); } catch (e) {} }
     layoutLogos();
@@ -751,6 +813,7 @@
     if (k === "F5") { e.preventDefault(); if (!e.repeat) toggleFull(); return; }   /* a clicker's "present" button (F5, Shift+F5): never a reload */
     if (e.repeat) { if (k.length === 1 || /^(Arrow|Page|Home|End|Enter|Backspace)/.test(k)) e.preventDefault(); return; }   /* a held key or clicker button: one press */
     if (blanked()) { e.preventDefault(); return blank(false); }   /* any key brings the slide back, and does nothing else */
+    if (XQ && xKey(e)) return;                               /* the version switcher's own keys first */
     if (gridShown() && gridKey(e)) return;                   /* the grid's own keys first */
     if ((k === "Enter" || k === " ") && (tag === "BUTTON" || tag === "A" || tag === "INPUT")) return;   /* the offline panel's own */
     if (k === "ArrowRight") { e.preventDefault(); return NAVMODE ? level(1) : step(1); }
@@ -864,7 +927,16 @@
 
   /* ---- the timer: whole minutes only (ticking seconds distract the audience) -------- */
   var timerEl = $("timer"), timerT0 = 0, timerTick = null;
-  function timerShow() { timerEl.textContent = Math.floor((Date.now() - timerT0) / 60000) + " min"; }
+  /* the corner's label: the mode, a version's name over it, and, while the timer runs and the bar is hidden (full
+     screen), the timer over them (the author, 9 December 2026: "I can't see the timer in full screen") */
+  function modeLabel() {
+    return (timerT0 && !barShown() ? timerEl.textContent + "\n" : "") +
+      (NAVMODE && !XQ ? "nav" : shownVersion() ? shownVersion() + "\npres" : "pres");
+  }
+  function timerShow() {
+    timerEl.textContent = Math.floor((Date.now() - timerT0) / 60000) + " min";
+    if (numEl && N) numEl.firstChild.textContent = modeLabel();
+  }
   function startTimer() { timerT0 = Date.now(); timerShow(); if (!timerTick) timerTick = setInterval(timerShow, 250); }
 
   /* ---- the progress line (header: THE PROGRESS LINE) ------------------------------- */
@@ -972,7 +1044,8 @@
   var ROOTP = new URL("./", location.href).pathname, CACHE = "deck-media-2:" + ROOTP;   /* sw.js's MEDIA (its SCHEMA, 2) */
   function mb(b) { return (b / 1048576).toFixed(0); }
   function offShow() {
-    offEl.textContent = OFF.ready ? "✓" : OFF.state === "run" ? "offline " + Math.floor(100 * OFF.done / Math.max(1, OFF.total)) + " %" : OFF.state === "error" ? "offline ✗" : "";
+    offEl.textContent = (OFF.ready ? "✓" : OFF.state === "run" ? "offline " + Math.floor(100 * OFF.done / Math.max(1, OFF.total)) + " %" : OFF.state === "error" ? "offline ✗" : "")
+      + (typeof XWARM === "undefined" || XWARM.state === "idle" ? "" : XWARM.state === "run" ? " · X …" : " · X ✓");
     offEl.title = OFF.ready ? "Ready offline" : "";
     if (!offPanel) return;
     offPanel.querySelector(".st").textContent = OFF.ready ? "✓ Ready offline · " + mb(OFF.total) + " MB in this browser" :
@@ -1010,7 +1083,7 @@
       OFF.zips = man.zips || [];
       var cache = await caches.open(CACHE), base = new URL("./", location.href).href;
       var list = man.files.slice(); OFF.total = man.bytes; OFF.of = list.length; OFF.done = 0; OFF.files = 0;
-      var want = {}; list.forEach(function (f) { want[base + f[0]] = 1; });
+      var want = {}; list.forEach(function (f) { want[base + f[0]] = 1; }); want[base + "offline-manifest.json"] = 1;   /* sw.js keeps its copy */
       (await cache.keys()).forEach(function (r) { if (!want[r.url]) cache.delete(r); });
       var next = 0, failed = 0;
       async function worker() {
@@ -1032,6 +1105,57 @@
       OFF.state = failed ? "error" : "done"; OFF.ready = !failed;
     } catch (e) { OFF.state = "error"; OFF.err = String(e.message || e); }
     offShow();
+    OWN_DONE();
+  }
+  /* THE OTHER VERSIONS, PRELOADED (the author, 9 December 2026, asking that X switch faster: "yes, add the preloading";
+     then: "it takes a long time as it is not preloaded as agreed. Pressing "X" starts the offline loading"). A second
+     after this deck is ready, each other version (the next in X's ring first) gets its worker registered and, first,
+     its PAGES put in its cache -- every file of its manifest outside media/, about 2 MB: index, scripts, the live page,
+     the slides' motions, the assets -- so that X lands on them (sw.js answers a cached shell file whose hash is the
+     build's, asking the network only for the manifest). Then, once this deck's own files are in, its media. The bar
+     says "X …" while the pages load and "X ✓" once every version's are in. */
+  var OWN_DONE, ownDone = new Promise(function (r) { OWN_DONE = r; }), XWARM = { state: "idle" };
+  /* what a version needs to open and play live: its page, shell, live page, motions and marks (not its media, nor the
+     side pages a build keeps beside the deck) */
+  var XPAGE = /^(index\.html|deck\.(js|css|json)|slides\.json|live\.(html|js)|anim\.js|steps\.js|idles\.js|media\/media\.json)$|^(slides|assets)\//;
+  async function warmOne(base, files, want) {
+    var cache = await caches.open("deck-media-2:" + new URL(base).pathname), next = 0;
+    var w = async function () {
+      for (;;) {
+        var f = files[next++]; if (!f) return;
+        var u = base + f[0], h = want(f), hit = await cache.match(u);
+        if (hit && hit.headers.get("X-Hash") === h) continue;
+        try {
+          var r = await fetch(u + "?fill=" + h, { cache: "no-store" }); if (!r.ok) continue;
+          var blob = await r.blob();
+          await cache.put(u, new Response(blob, { headers: { "Content-Type": r.headers.get("Content-Type") || blob.type, "X-Hash": h, "Content-Length": String(blob.size) } }));
+        } catch (e) {}
+      }
+    };
+    await Promise.all([w(), w(), w(), w()]);
+  }
+  async function warmVersions() {
+    if (!canOffline || XWARM.state !== "idle") return;
+    XWARM.state = "run"; offShow();
+    var V = versionList(), here = thisVersion(), ring = ["full"].concat(V), i = ring.indexOf(here || "full"), got = [];
+    for (var j = 1; j < ring.length; j++) {
+      var name = ring[(i + j) % ring.length];
+      var base = new URL((here ? "../" : "") + (name === "full" ? "" : name + "/"), location.href).href;
+      try {
+        await navigator.serviceWorker.register(base + "sw.js", { scope: base, updateViaCache: "none" });
+        var man = await (await fetch(base + "offline-manifest.json", { cache: "no-store" })).json();
+        var med = null; try { med = await (await fetch(base + "media/media.json", { cache: "no-store" })).json(); } catch (e) {}
+        var want = (function (med) { return function (f) { var m = /^media\/(.+)\.(mp4|webp)$/.exec(f[0]), e = m && med && med.files && med.files[m[1]]; return e && e.v || f[2]; }; })(med);
+        await warmOne(base, man.files.filter(function (f) { return XPAGE.test(f[0]); }), want);
+        got.push([base, man, want]);
+      } catch (e) { ERR.push("warm " + name + ": " + (e && e.message || e)); }
+    }
+    XWARM.state = "pages"; offShow();
+    await ownDone;
+    for (var g = 0; g < got.length; g++) {
+      try { await warmOne(got[g][0], got[g][1].files.filter(function (f) { return !XPAGE.test(f[0]); }), got[g][2]); } catch (e) {}
+    }
+    XWARM.state = "done"; offShow();
   }
   function toggleOffPanel() {
     if (offPanel) { offPanel.remove(); offPanel = null; return; }
@@ -1117,7 +1241,8 @@
     fetch("media/media.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
   ]).then(async function (j) {
     CFG = j[0]; SL = j[1].slides; N = SL.length; MED = j[2];
-    if (params.get("short") === "1" && !CFG.short_build && otherDeck()) return;    /* ?short=1: the short deck (header: X) */
+    if (params.get("short") === "1" && toVersion("short")) return;                 /* ?short=1: the short deck (header: X) */
+    if (params.get("version") && toVersion(params.get("version"))) return;         /* ?version=core: that version (or "full") */
     if (CFG.title) document.title = CFG.title;
     var m = /^#\/(\d+)(?:\.(\d+))?/.exec(location.hash);
     cur = Math.max(1, Math.min(N, m ? +m[1] : 1)); under = cur;
@@ -1132,7 +1257,7 @@
     $("help").innerHTML = "<table>" + [["Presentation mode", "(the default) ← → every position in order: 1, 2, 2.1, 2.2 … 3, 3.1 …"],
       ["Navigation mode", "↓ or ↑ enters it (and moves)"],
       ["P", "back to presentation mode, where you are"],
-      ["X", "the short version (another deck at the same place) on / off"],
+      ["X", "the versions of the deck (" + ["full"].concat(versionList()).map(xLabel).join(", ") + "): a menu in the middle; X or → next, ← back, Enter opens the marked one at the same place, Esc closes the menu"],
       ["  ← →", "the slides; on a step, its steps"], ["  ↓ / ↑", "into a slide's steps / back to its overview"],
       ["Space PageDown Enter", "next, in order (both modes)"], ["PageUp Backspace", "previous, in order (both modes)"], ["click", "a part of the slide (where outlined): its step"], ["Home / End", "first / last"],
       ["1–9, 0", "slide 1 to 9, 0: slide 10"], ["G", "all the slides (← → ↑ ↓ Enter or a click; G or Esc closes)"],
@@ -1153,9 +1278,21 @@
     setTimeout(warm, 4000);                         /* after the opening's entry has started, at idle priority */
   }).catch(function (e) { ERR.push("start: " + (e && e.message || e)); crumb.textContent = "could not start: " + e; });
 
+  /* ?reset=1: this deck's offline state wiped in this browser -- every worker and cache under the deck's folder (all
+     its versions), then the page again without the parameter (the author, 9 December 2026, stuck at "offline 0 %") */
+  if (canOffline && params.get("reset")) {
+    (async function () {
+      var top = new URL(thisVersion() ? "../" : "./", location.href).href, topP = new URL(top).pathname;
+      try { (await navigator.serviceWorker.getRegistrations()).forEach(function (r) { if (r.scope.indexOf(top) === 0) r.unregister(); }); } catch (e) {}
+      try { var ns = await caches.keys(); await Promise.all(ns.filter(function (n) { return /^deck-/.test(n) && n.slice(n.indexOf(":") + 1).indexOf(topP) === 0; }).map(function (n) { return caches.delete(n); })); } catch (e) {}
+      params.delete("reset"); location.replace(location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+    })();
+    return;
+  }
   if (canOffline) {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
     setTimeout(fillCache, 3000);
+    started.then(function () { setTimeout(warmVersions, 1000); });
   }
   window.DeckShell = {
     get state() {

@@ -1,0 +1,90 @@
+{
+ "slides": [
+  {
+   "id": "01-title",
+   "title": "BITEM at the NTCIR-19 R2C2 Task",
+   "part": 0,
+   "continues": false,
+   "notes": "Introduce the paper and its authors; you are presenting on behalf of the six. One pipeline, two subtasks, and a confidence the model is never asked for.",
+   "hash": "d6b212403d4a5503",
+   "vhash": "979387e74d75679d",
+   "zones": false
+  },
+  {
+   "id": "04-one-pipeline",
+   "title": "One pipeline serves both subtasks",
+   "part": 2,
+   "continues": false,
+   "notes": "The model above chooses one tool call per turn, against the passages DB; the orchestrator below checks every claim, keeps the record and rules on the answer. Then Han Solo's first pass, box by box. Short version: one step per turn of the model; on the last, the answer's confidence and the evidence gate are named, not derived: the confidence comes from the nugget's score and the claims the question type needs; the gate takes the confidence and the passages that support the answer.",
+   "hash": "db13052b26626c2c",
+   "vhash": "7e4514639d2e2b0b",
+   "from": "short",
+   "zones": true
+  },
+  {
+   "id": "05-other-passes",
+   "title": "Han Solo's other passes",
+   "part": 2,
+   "continues": false,
+   "notes": "The same question, three more times, on a corpus that shrinks: every passage an earlier pass met is withheld. The type and its note never change; what the search finds does, and so do the checks and the answers: Starkiller Base twice, then Ilum twice. Core version: the overview runs into pass 1, then pass 2 with the passages pass 1 met withheld; passes 3 and 4, the Ilum passage and the evaluation are said, not shown.",
+   "hash": "34bcafe2f210b3d0",
+   "vhash": "425953e07a85d7e2",
+   "variant": true,
+   "zones": true
+  },
+  {
+   "id": "06-runs",
+   "title": "From passes to submission",
+   "part": 3,
+   "continues": false,
+   "notes": "A run reads only what the passes recorded, by a rule. PG-1: pass 1's passages, the one with a kept nugget first. PG-2: the passes grouped by answer, the best group's passages pooled and ranked the same way. AC-1: pass 1's answer, its confidence raised for agreement. AC-2: the most confident submission. AC-3: the submissions summed by answer, capped at 100. One pass sends Starkiller Base; four send Ilum. Short version: the same five steps, each part starting as soon as what it needs is on screen.",
+   "hash": "5823d194144f6ffd",
+   "vhash": "2d393cccfd5c25cd",
+   "from": "short",
+   "zones": true
+  },
+  {
+   "id": "07-pr-results",
+   "title": "Passage retrieval (PR): official results",
+   "part": 4,
+   "continues": false,
+   "notes": "The organisers' official PR scores (direct judgements), nDCG@20 over the 64 scored questions. Pooling the passes, PG-2, is 4th of the 22 PR runs and the single pass, PG-1, 5th; the three above are one team's, hit-u. Question by question PG-2 is higher on 42, the same on 7, lower on 15; Han Solo is one of its largest gains. Why PG-1 trails: its list is pass 1's record, so it is as long as what pass 1 met; on 21 questions pass 1 searched once, got its 10 results and stopped, and 37 lists are under 20. The gain lives there: +0.1104 on the 37 short lists, +0.0167 on the 27 full ones; cut to PG-1's length, PG-2's lead halves to 0.0411. By type, the gain is largest on post-processing-heavy and multi-hop, the two types whose answer is in no single passage, and there PG-2 is the top run of all 22. Said, not shown: the difference of the means is not significant (Tukey HSD p = 0.4854). Q@20 ranks the runs the same way.",
+   "hash": "d91a2abe43af1c25",
+   "vhash": "9cf060c1d7a88618",
+   "zones": true
+  },
+  {
+   "id": "08-ac-results",
+   "title": "Answering with confidence (AC): official results",
+   "part": 4,
+   "continues": false,
+   "notes": "A run, question by question: each bar its confidence, green when right, red when wrong. R_U is the mean of the green bars, R_O one minus the mean of the red ones, HMR their harmonic mean. An absurd trick: answer the one question we are surest of at 100 and every other one deliberately wrong at 0: R_U 1, R_O 1, HMR 1.0000 at accuracy 1/64. Repeat with 4, 16, 32 answers: still 1.0000, whatever the accuracy; with none right at all, still 1.0000. Confidence 50 everywhere gives 0.5000 at any accuracy, here at the median, 0.8125. Our AC-2: 0.4915, below that: our wrong answers kept a mean confidence of 65.4 (Hannibal's 'fava beans' at 100). Among the 25 official runs AC-2 is 6th on accuracy, 0.9219, 13th on HMR; accHMR, accuracy times HMR, puts the tricks at k/64 and every answer wrong at 0, and AC-2 7th. Core version: the trick and its limit in one step; confidence 50 everywhere and ours in one; HMR and accuracy flattened in one; the cube and accHMR in one; accuracy by type and our mistakes not shown.",
+   "hash": "92d076bb1fa170d5",
+   "vhash": "e0096e333a0e3749",
+   "variant": true,
+   "zones": true
+  },
+  {
+   "id": "11-conclusion",
+   "title": "Conclusion and future work",
+   "part": 6,
+   "continues": false,
+   "notes": "What the official results showed, one row each. Passages: pooling the four passes (PG-2) is 4th of the 22 PR runs, one pass (PG-1) 5th; assembling helped retrieval directly, though close to half of the gain is list length. By question type: on multi-hop and post-processing-heavy, the two types whose answer is in no single passage, the organisers report the pooled run as the top run of the whole field. Answers, as submitted: AC-2 is 6th of 25 on accuracy (0.9219) and 13th on HMR (0.4915), 7th on accHMR; assembling left the accuracy where it was (the same 56 of 64 right in all three distinct runs) and the confidence as submitted carries little information (the single pass's AUC 0.463, below chance); of the 12 runs above AC-2 on HMR, six answered fewer than 70% of the questions correctly. Future work, from the paper. First, the natural next step: fit the rules instead of writing them by hand; every input is a number the pipeline already produces (how many queries a pass issued, how much entailment stood behind what it cited, how long it deliberated); fitted on a separate collection or on synthetic questions, the estimator predicts a confidence at the end of a run without a second language model and without touching the pipeline, and plugs into any RAG that logs what its agent does; R2C2's 64 are then held out. The hand-written rules were designed on the same 64 questions they were evaluated on, so they are next tested on questions never seen; and whether four passes are well spent is best asked against a larger model at matched cost. Second, the measure: HMR asks a system to know when it is wrong, which is rarely evaluated, and the headline ranking should carry accuracy alongside it (accHMR). A system right on every question takes R_O = 1 by default, HMR 1.0000; one wrong answer at 100 takes HMR and accHMR to 0. Including questions nothing in the corpus supports would let a low confidence be earned by reporting that it looked and found nothing, and would keep the measure loaded: eight such questions answered at 100 take a perfect model's HMR to 0. Then questions: the audience's question enters the pipeline, the model is me.",
+   "hash": "5644b0d2f41a4362",
+   "vhash": "ad2ebf8a0d144b44",
+   "variant": true,
+   "zones": false
+  },
+  {
+   "id": "12-thank-you",
+   "title": "Thank you",
+   "part": 0,
+   "continues": false,
+   "notes": "Thank the room and the co-authors. The paper is on arXiv and the code on GitHub, both under the QR codes; everything, this presentation included, goes on LinkedIn today after the talk. The third code opens these slides.",
+   "hash": "baea5b58262113f7",
+   "vhash": "a746349725a6397d",
+   "variant": true,
+   "zones": false
+  }
+ ]
+}
