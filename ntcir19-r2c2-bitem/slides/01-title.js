@@ -62,7 +62,7 @@ Deck.slide("01-title", function (A, q) {
     { name: "marks", layers: [{ name: "HES-SO", track: A.stagger(letters, function (l) { return A.reveal(l, { dur: 0.04 }); }, 1 / 9) },
                               { name: "SIB", track: A.pop(q("sib"), { dur: 0.5 }) }] },
     { name: "corner", layers: [A.pop(q("corner-portrait"), { dur: 0.6 }), A.draw(q("corner-ring"), { dur: 0.7 }),
-                               A.stagger(["corner-github", "corner-hf", "corner-linkedin"], function (m) { return A.pop(q(m), { dur: 0.4 }); }, 0.15),
+                               A.stagger(["corner-github", "corner-hf", "corner-linkedin", "corner-web"], function (m) { return A.pop(q(m), { dur: 0.4 }); }, 0.15),
                                { name: "jknafou", track: handle, idle: handle.blink(blink) }] },
     { name: "emblem", layers: [
       { name: "query", track: A.enter(q("q")) },

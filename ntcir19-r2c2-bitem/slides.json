@@ -6,8 +6,8 @@
    "part": 0,
    "continues": false,
    "notes": "Introduce the paper and its authors; you are presenting on behalf of the six. One pipeline, two subtasks, and a confidence the model is never asked for.",
-   "hash": "d6b212403d4a5503",
-   "vhash": "979387e74d75679d",
+   "hash": "1df82bbb0c324955",
+   "vhash": "8f55328c434e239d",
    "zones": false
   },
   {
@@ -125,9 +125,9 @@
    "title": "Thank you",
    "part": 0,
    "continues": false,
-   "notes": "Thank the room and the co-authors. The paper is on arXiv and the code on GitHub, both under the QR codes; everything, this presentation included, goes on LinkedIn today after the talk.",
-   "hash": "1330c1f7ced3ddfd",
-   "vhash": "9766d8623010c304",
+   "notes": "Thank the room and the co-authors. The paper, the code and these slides are under the QR codes, and all of them on the website, jknafou.github.io.",
+   "hash": "fa23675c682223a6",
+   "vhash": "4a11b8e640ec745f",
    "zones": false
   }
  ]

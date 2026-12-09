@@ -17,7 +17,7 @@ Deck.slide("12-thank-you", function (A, q) {
     { name: "authors", layers: [A.type(q("authors"), { quick: true, dur: 2.2 }), A.type(q("affil"), { quick: true })] },
     { name: "QR", group: [{ name: "QR paper", track: A.enter(q("qr-paper")) }, { name: "QR code", track: A.enter(q("qr-code")) }] },
     { name: "handles", layers: [A.pop(q("me-portrait"), { dur: 0.6 }), A.draw(q("me-ring"), { dur: 0.7 }),
-                                A.stagger(["me-github", "me-hf", "me-linkedin"], function (m) { return A.pop(q(m), { dur: 0.4 }); }, 0.15),
+                                A.stagger(["me-github", "me-hf", "me-linkedin", "me-web"], function (m) { return A.pop(q(m), { dur: 0.4 }); }, 0.15),
                                 [{ name: "jknafou", track: handle, idle: handle.blink(blink) },
                                  { name: "email", track: A.type(q("me-email"), { quick: true }) },
                                  { name: "links", track: A.type(q("links"), { quick: true, dur: 2.4 }) }]] },
